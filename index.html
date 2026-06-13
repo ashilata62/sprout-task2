@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Sprout — Animal Sounds!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Nunito+Sans:wght@400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sky: #6DD5FA;
+    --sun: #FFD93D;
+    --grass: #6BCB77;
+    --pink: #FF6B9D;
+    --purple: #C77DFF;
+    --orange: #FF9A3C;
+    --white: #FFFDF7;
+    --dark: #2D2D2D;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: linear-gradient(180deg, var(--sky) 0%, #a8edea 50%, var(--grass) 100%);
+    font-family: 'Nunito', sans-serif;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+
+  /* Floating clouds */
+  .cloud {
+    position: fixed;
+    background: white;
+    border-radius: 50px;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  .cloud::before, .cloud::after {
+    content: '';
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+  }
+  .c1 { width: 100px; height: 35px; top: 8%; left: -120px; animation: drift 18s linear infinite; }
+  .c1::before { width: 50px; height: 50px; top: -25px; left: 10px; }
+  .c1::after { width: 35px; height: 35px; top: -18px; left: 45px; }
+  .c2 { width: 80px; height: 28px; top: 18%; left: -100px; animation: drift 25s linear infinite 6s; }
+  .c2::before { width: 40px; height: 40px; top: -20px; left: 8px; }
+  .c2::after { width: 28px; height: 28px; top: -14px; left: 36px; }
+  .c3 { width: 120px; height: 40px; top: 5%; left: -140px; animation: drift 20s linear infinite 12s; }
+  .c3::before { width: 55px; height: 55px; top: -28px; left: 15px; }
+  .c3::after { width: 40px; height: 40px; top: -20px; left: 55px; }
+
+  @keyframes drift {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(100vw + 160px)); }
+  }
+
+  /* Main layout */
+  .screen {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    padding: 0 16px 16px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 18px 0 10px;
+  }
+  .header h1 {
+    font-size: clamp(1.6rem, 7vw, 2.4rem);
+    font-weight: 900;
+    color: var(--white);
+    text-shadow: 0 3px 0 rgba(0,0,0,0.15);
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    font-size: clamp(0.85rem, 4vw, 1.1rem);
+    color: rgba(255,255,255,0.9);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  /* Stars counter */
+  .stars-bar {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.3);
+    backdrop-filter: blur(8px);
+    border-radius: 40px;
+    padding: 6px 18px;
+    margin: 4px 0 12px;
+    font-size: clamp(1rem, 5vw, 1.3rem);
+    font-weight: 900;
+    color: var(--white);
+  }
+  .star-icon { font-size: 1.4em; }
+
+  /* Animal grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 400px;
+    flex: 1;
+  }
+
+  .animal-btn {
+    background: var(--white);
+    border: none;
+    border-radius: 22px;
+    padding: 12px 6px 10px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.12);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    position: relative;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .animal-btn:active {
+    transform: scale(0.92) translateY(3px);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.12);
+  }
+
+  .animal-btn.discovered::after {
+    content: '✓';
+    position: absolute;
+    top: 6px; right: 8px;
+    font-size: 0.75rem;
+    color: var(--grass);
+    font-weight: 900;
+  }
+
+  .emoji { font-size: clamp(2.2rem, 10vw, 3rem); line-height: 1; }
+  .animal-name {
+    font-size: clamp(0.65rem, 3.2vw, 0.85rem);
+    font-weight: 900;
+    color: var(--dark);
+  }
+  .sound-badge {
+    font-size: clamp(0.5rem, 2.5vw, 0.65rem);
+    font-weight: 700;
+    color: white;
+    background: var(--pink);
+    border-radius: 20px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+
+  /* Toast popup */
+  .toast {
+    position: fixed;
+    bottom: -100px;
+    left: 50%; transform: translateX(-50%);
+    background: white;
+    border-radius: 24px;
+    padding: 14px 24px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+    z-index: 100;
+    min-width: 260px; max-width: 340px;
+    transition: bottom 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .toast.show { bottom: 24px; }
+  .toast-emoji { font-size: 2.8rem; }
+  .toast-text { flex: 1; }
+  .toast-sound {
+    font-size: 1.1rem; font-weight: 900;
+    color: var(--dark); margin-bottom: 2px;
+  }
+  .toast-sub { font-size: 0.78rem; color: #888; font-weight: 600; }
+
+  /* Burst animation */
+  @keyframes burst {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.25); }
+    60% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+  .bursting { animation: burst 0.4s ease; }
+
+  /* Confetti particles */
+  .confetti {
+    position: fixed;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 200;
+    animation: confettiFall 1.2s ease-in forwards;
+  }
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(260px) rotate(720deg); }
+  }
+
+  /* Victory screen */
+  .victory {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 300;
+    align-items: center; justify-content: center;
+    flex-direction: column;
+  }
+  .victory.show { display: flex; }
+  .victory-card {
+    background: white;
+    border-radius: 30px;
+    padding: 36px 28px;
+    text-align: center;
+    max-width: 300px;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes popIn {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .victory-emoji { font-size: 4rem; display: block; margin-bottom: 12px; }
+  .victory-title {
+    font-size: 1.6rem; font-weight: 900;
+    color: var(--dark); margin-bottom: 8px;
+  }
+  .victory-sub { font-size: 0.95rem; color: #666; margin-bottom: 24px; }
+  .victory-btn {
+    background: var(--grass);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 14px 36px;
+    font-size: 1.1rem; font-weight: 900;
+    font-family: 'Nunito', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating clouds -->
+<div class="cloud c1"></div>
+<div class="cloud c2"></div>
+<div class="cloud c3"></div>
+
+<div class="screen">
+  <div class="header">
+    <h1>🌱 Animal Sounds!</h1>
+    <p>Tap an animal to hear it!</p>
+  </div>
+
+  <div class="stars-bar">
+    <span class="star-icon">⭐</span>
+    <span id="starCount">0</span> stars collected
+  </div>
+
+  <div class="grid" id="animalGrid"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-emoji" id="toastEmoji">🦁</span>
+  <div class="toast-text">
+    <div class="toast-sound" id="toastSound">ROOOAAAR!</div>
+    <div class="toast-sub" id="toastSub">King of the jungle!</div>
+  </div>
+</div>
+
+<!-- Victory -->
+<div class="victory" id="victory">
+  <div class="victory-card">
+    <span class="victory-emoji">🏆</span>
+    <div class="victory-title">Amazing!</div>
+    <div class="victory-sub">You found all the animals! You're a superstar! ⭐⭐⭐</div>
+    <button class="victory-btn" onclick="resetGame()">Play Again! 🎉</button>
+  </div>
+</div>
+
+<script>
+const ANIMALS = [
+  { emoji: '🦁', name: 'Lion',     sound: 'ROOOAAAR!!', sub: 'King of the jungle!',  tts: 'Roooaaar!',      color: '#FFD93D' },
+  { emoji: '🐱', name: 'Cat',      sound: 'MEOOOW!!',   sub: 'Soft and fluffy!',      tts: 'Meow meow!',     color: '#FF6B9D' },
+  { emoji: '🐶', name: 'Dog',      sound: 'WOOF!!',     sub: "Man's best friend!",    tts: 'Woof woof!',     color: '#6BCB77' },
+  { emoji: '🐮', name: 'Cow',      sound: 'MOOOOO!!',   sub: 'Lives on the farm!',    tts: 'Moooo!',         color: '#6DD5FA' },
+  { emoji: '🦆', name: 'Duck',     sound: 'QUACK!!',    sub: 'Loves the pond!',       tts: 'Quack quack!',   color: '#FFD93D' },
+  { emoji: '🐘', name: 'Elephant', sound: 'PAWOO!!',    sub: 'Never forgets!',        tts: 'Toot toot toot!',color: '#C77DFF' },
+];
+
+let discovered = new Set();
+let stars = 0;
+let toastTimer = null;
+
+// Build grid
+function buildGrid() {
+  const grid = document.getElementById('animalGrid');
+  grid.innerHTML = '';
+  ANIMALS.forEach((a, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'animal-btn' + (discovered.has(i) ? ' discovered' : '');
+    btn.style.background = discovered.has(i) ? `${a.color}33` : 'var(--white)';
+    btn.innerHTML = `
+      <span class="emoji">${a.emoji}</span>
+      <span class="animal-name">${a.name}</span>
+      <span class="sound-badge" style="background:${a.color};color:${i===3||i===4?'#333':'white'}">${a.sound}</span>
+    `;
+    btn.addEventListener('click', () => onTap(i, btn));
+    grid.appendChild(btn);
+  });
+}
+
+function onTap(i, btn) {
+  const a = ANIMALS[i];
+
+  // Burst animation
+  btn.classList.remove('bursting');
+  void btn.offsetWidth;
+  btn.classList.add('bursting');
+
+  // Show toast
+  showToast(a);
+
+  // Speak
+  speak(a.tts);
+
+  // Confetti
+  spawnConfetti(btn);
+
+  // Mark discovered
+  if (!discovered.has(i)) {
+    discovered.add(i);
+    stars += 5;
+    document.getElementById('starCount').textContent = stars;
+    btn.classList.add('discovered');
+    btn.style.background = `${a.color}33`;
+
+    // Add checkmark
+    if (!btn.querySelector('.check')) {
+      const chk = document.createElement('span');
+      chk.className = 'check';
+      chk.style.cssText = 'position:absolute;top:6px;right:8px;font-size:0.75rem;color:#6BCB77;font-weight:900';
+      chk.textContent = '✓';
+      btn.appendChild(chk);
+    }
+
+    if (discovered.size === ANIMALS.length) {
+      setTimeout(showVictory, 800);
+    }
+  }
+}
+
+function showToast(a) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastEmoji').textContent = a.emoji;
+  document.getElementById('toastSound').textContent = a.sound;
+  document.getElementById('toastSub').textContent = a.sub;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.rate = 0.85;
+  utt.pitch = 1.2;
+  utt.volume = 1;
+  window.speechSynthesis.speak(utt);
+}
+
+function spawnConfetti(btn) {
+  const rect = btn.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const colors = ['#FFD93D','#FF6B9D','#6BCB77','#6DD5FA','#C77DFF','#FF9A3C'];
+  for (let i = 0; i < 12; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.left = (cx + (Math.random() - 0.5) * 60) + 'px';
+    el.style.top = cy + 'px';
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.transform = `rotate(${Math.random()*360}deg)`;
+    el.style.animationDelay = (Math.random() * 0.2) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+}
+
+function showVictory() {
+  bigConfetti();
+  document.getElementById('victory').classList.add('show');
+  speak('Hurray! You found all the animals! You are amazing!');
+}
+
+function bigConfetti() {
+  const colors = ['#FFD93D','#FF6B9D','#6BCB77','#6DD5FA','#C77DFF','#FF9A3C'];
+  for (let i = 0; i < 40; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.style.left = Math.random() * window.innerWidth + 'px';
+      el.style.top = '-10px';
+      el.style.width = (8 + Math.random() * 8) + 'px';
+      el.style.height = (8 + Math.random() * 8) + 'px';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1400);
+    }, i * 40);
+  }
+}
+
+function resetGame() {
+  discovered.clear();
+  stars = 0;
+  document.getElementById('starCount').textContent = '0';
+  document.getElementById('victory').classList.remove('show');
+  buildGrid();
+  speak('Let us find all the animals again!');
+}
+
+// Init
+buildGrid();
+speak('Hello! Tap an animal to hear its sound!');
+</script>
+</body>
+</html>
